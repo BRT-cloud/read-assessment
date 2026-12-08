@@ -6,6 +6,7 @@ interface StageSummary {
   step: number;
   level: QuestionLevel;
   title: string;
+  gradeRange: string;
   description: string;
   count: number;
 }
@@ -15,35 +16,40 @@ const STAGES: StageSummary[] = [
     step: 1,
     level: '자모음',
     title: '자모음 읽기',
-    description: '그림을 보고 첫 자음과 모음을 구별합니다.',
+    gradeRange: '1~2학년군',
+    description: '한글 자모의 소릿값, 받침, 이중 모음을 정확히 구별합니다.',
     count: 4,
   },
   {
     step: 2,
     level: '단어',
     title: '단어 읽기',
-    description: '일상 사물과 자연물에 알맞은 낱말을 고릅니다.',
+    gradeRange: '1~4학년군',
+    description: '소리와 표기가 다른 낱말과 단어 간 의미 관계를 파악합니다.',
     count: 4,
   },
   {
     step: 3,
     level: '문장',
     title: '문장 읽기',
-    description: '그림 속 상황을 정확히 설명하는 문장을 찾습니다.',
+    gradeRange: '1~4학년군',
+    description: '띄어 읽기, 문장 부호, 기본적인 문장의 짜임과 호응을 이해합니다.',
     count: 4,
   },
   {
     step: 4,
     level: '이해',
     title: '글 이해하기',
-    description: '짧은 이야기를 읽고 핵심 내용을 파악합니다.',
+    gradeRange: '1~4학년군',
+    description: '중심 내용 확인, 인물 마음 짐작, 질문하며 예측하기를 평가합니다.',
     count: 14,
   },
   {
     step: 5,
     level: '문단',
     title: '문단 이해하기',
-    description: '설명하는 글을 읽고 원인과 세부 정보를 이해합니다.',
+    gradeRange: '3~4학년군',
+    description: '문단의 중심 생각 간추리기와 사실 및 의견 구분 능력을 확인합니다.',
     count: 4,
   },
 ];
@@ -64,10 +70,10 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
     >
       <div className="px-6 py-9 sm:px-12 sm:py-12 border-b border-border">
         <h1 className="font-reading keep-all text-[clamp(1.85rem,4vw,2.75rem)] font-bold leading-[1.22] tracking-[-0.03em] text-ink max-w-2xl">
-          한국어 읽기 실력을 단계별로 진단합니다
+          초등 1~4학년 읽기 실력을 단계별로 진단합니다
         </h1>
         <p className="keep-all mt-4 text-[1.0625rem] text-ink-secondary leading-[1.7] max-w-[54ch]">
-          자모음 인식부터 문단 독해까지 총 30문항을 순서대로 풀며, 현재 읽기 수준과 보완이 필요한 영역을 한눈에 확인해 보세요.
+          2022 개정 초등 국어 교육과정 성취기준을 바탕으로 자모음부터 문단 이해까지 총 30문항을 풀며 학년군별 읽기 수준을 확인합니다.
         </p>
 
         <div className="mt-8 flex flex-col sm:flex-row sm:items-center gap-5">
@@ -81,7 +87,7 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
           </button>
 
           <p className="text-[0.875rem] text-ink-muted tabular-nums">
-            총 30문항, 문항당 최대 2회 기회 제공
+            1~2학년군 15문항, 3~4학년군 15문항, 문항당 최대 2회 기회
           </p>
         </div>
       </div>
@@ -104,6 +110,9 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
                 <div>
                   <span className="text-[1.0625rem] font-bold text-ink">
                     {stage.title}
+                  </span>
+                  <span className="text-[0.875rem] font-medium text-ink-muted ml-2">
+                    {stage.gradeRange}
                   </span>
                   <p className="text-[0.875rem] text-ink-muted mt-0.5 keep-all">
                     {stage.description}

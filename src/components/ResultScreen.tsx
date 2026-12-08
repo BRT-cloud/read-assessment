@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { RefreshCw, CheckCircle2, XCircle, ChevronDown, ChevronUp } from 'lucide-react';
-import { Question, QuestionLevel } from '../data/questions';
+import { GradeBand, Question, QuestionLevel } from '../data/questions';
 
 const LEVEL_ORDER: QuestionLevel[] = ['자모음', '단어', '문장', '이해', '문단'];
+const GRADE_BANDS: GradeBand[] = ['1~2학년군', '3~4학년군'];
 
 interface ResultScreenProps {
   key?: string;
@@ -45,12 +46,40 @@ export function ResultScreen({
     return { level, correct: correctCount, total: totalCount, ratio };
   }).filter((item) => item.total > 0);
 
+  const gradeBandStats = GRADE_BANDS.map((band) => {
+    const bandQuestions = quizQuestions.filter((q) => q.gradeBand === band);
+    const correctCount = bandQuestions.filter((q) => results[q.id]).length;
+    const totalCount = bandQuestions.length;
+    const ratio = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
+    return { band, correct: correctCount, total: totalCount, ratio };
+  }).filter((item) => item.total > 0);
+
+  const missedStandards = Array.from(
+    quizQuestions
+      .filter((q) => !results[q.id])
+      .reduce((map, q) => {
+        const existing = map.get(q.standardCode);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          map.set(q.standardCode, {
+            code: q.standardCode,
+            title: q.standardTitle,
+            gradeBand: q.gradeBand,
+            count: 1,
+          });
+        }
+        return map;
+      }, new Map<string, { code: string; title: string; gradeBand: GradeBand; count: number }>())
+      .values()
+  ).sort((a, b) => b.count - a.count);
+
   const weakestLevel = [...levelStats].sort((a, b) => a.ratio - b.ratio)[0];
   const hasWeakArea = weakestLevel && weakestLevel.correct < weakestLevel.total;
 
   const analysisText = hasWeakArea
-    ? `${weakestLevel.level} 영역에서 ${weakestLevel.total - weakestLevel.correct}문항을 더 연습하면 좋습니다. 짧은 글을 소리 내어 읽고 핵심 낱말과 문장의 뜻을 확인해 보세요.`
-    : '모든 영역을 고르게 잘 풀었습니다. 지금처럼 다양한 주제의 글을 읽으며 어휘와 독해력을 넓혀 보세요.';
+    ? `${weakestLevel.level} 영역에서 ${weakestLevel.total - weakestLevel.correct}문항을 더 연습하면 좋습니다. 해당 학년군의 2022 개정 국어 성취기준을 중심으로 짧은 글을 소리 내어 읽고 중심 생각을 정리해 보세요.`
+    : '1~4학년군 전 영역의 성취기준을 고르게 달성했습니다. 지금처럼 다양한 갈래의 글을 읽으며 어휘와 비판적 읽기 능력을 넓혀 보세요.';
 
   const incorrectCount = total - score;
   const filteredQuestions =
@@ -178,14 +207,64 @@ export function ResultScreen({
           })}
         </div>
 
+        {/* Grade-band breakdown */}
+        <div className="mt-8 pt-7 border-t border-border">
+          <h3 className="text-[1.0625rem] font-bold text-ink mb-4">
+            학년군별 성취도
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {gradeBandStats.map((stat) => (
+              <div
+                key={stat.band}
+                className="px-5 py-4 rounded-xl bg-surface-subtle/60 border border-border flex items-baseline justify-between gap-4"
+              >
+                <div>
+                  <p className="text-[1.0625rem] font-bold text-ink">{stat.band}</p>
+                  <p className="text-[0.875rem] text-ink-muted mt-0.5">
+                    {stat.band === '1~2학년군'
+                      ? '기초 해독, 띄어 읽기, 중심 내용'
+                      : '어휘 관계, 문장 짜임, 문단 및 비판적 읽기'}
+                  </p>
+                </div>
+                <div className="text-right tabular-nums shrink-0">
+                  <span className="text-[1.25rem] font-extrabold text-ink">
+                    {stat.ratio}%
+                  </span>
+                  <span className="block text-[0.875rem] text-ink-muted">
+                    {stat.correct} / {stat.total}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* Learning Analysis */}
         <div className="mt-8 pl-5 pr-5 py-5 bg-surface-subtle/60 border-l-[3px] border-accent rounded-r-xl">
           <h3 className="text-[1.0625rem] font-bold text-ink mb-1.5">
-            학습 분석 및 권장 방향
+            학습 분석 및 성취기준 보완 안내
           </h3>
           <p className="keep-all text-[1.0625rem] text-ink-secondary leading-[1.7] max-w-[62ch]">
             {analysisText}
           </p>
+          {missedStandards.length > 0 && (
+            <ul className="mt-4 pt-3 border-t border-border space-y-1.5">
+              {missedStandards.slice(0, 4).map((item) => (
+                <li
+                  key={item.code}
+                  className="text-[0.875rem] text-ink-secondary flex flex-wrap items-baseline justify-between gap-2"
+                >
+                  <span>
+                    <strong className="text-ink font-semibold">[{item.code}]</strong>{' '}
+                    {item.title} ({item.gradeBand})
+                  </span>
+                  <span className="text-warning font-semibold tabular-nums">
+                    오답 {item.count}문항
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
 
@@ -266,7 +345,7 @@ export function ResultScreen({
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-[0.875rem] font-semibold text-ink-muted tabular-nums">
-                          {questionIndex + 1}번, {q.level} 영역
+                          {questionIndex + 1}번, {q.level} 영역, {q.gradeBand} [{q.standardCode}] {q.competency}
                         </p>
                         <p className="keep-all text-[1.0625rem] font-semibold text-ink mt-0.5">
                           {q.question}

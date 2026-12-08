@@ -101,7 +101,7 @@ export function QuizScreen({
       <div className="px-6 py-7 sm:px-10 sm:py-9">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
           <p className="text-[0.875rem] font-semibold text-ink-muted tabular-nums">
-            문항 {questionNumber} / {totalQuestions}, {question.level} 영역
+            문항 {questionNumber} / {totalQuestions}, {question.level} 영역, {question.gradeBand} [{question.standardCode}]
           </p>
           {currentAttempts === 1 && answerFeedback === null && (
             <p className="text-[0.875rem] font-semibold text-warning">

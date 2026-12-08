@@ -7,12 +7,15 @@ import { QuizScreen, AnswerFeedback } from './components/QuizScreen';
 import { ResultScreen } from './components/ResultScreen';
 
 const QUESTION_LEVELS: QuestionLevel[] = ['자모음', '단어', '문장', '이해', '문단'];
-const QUESTIONS_PER_LEVEL: Record<QuestionLevel, number> = {
-  자모음: 4,
-  단어: 4,
-  문장: 4,
-  이해: 14,
-  문단: 4,
+const LEVEL_GRADE_QUOTAS: Record<
+  QuestionLevel,
+  { '1~2학년군': number; '3~4학년군': number }
+> = {
+  자모음: { '1~2학년군': 4, '3~4학년군': 0 },
+  단어: { '1~2학년군': 2, '3~4학년군': 2 },
+  문장: { '1~2학년군': 2, '3~4학년군': 2 },
+  이해: { '1~2학년군': 7, '3~4학년군': 7 },
+  문단: { '1~2학년군': 0, '3~4학년군': 4 },
 };
 
 function shuffle<T>(items: T[]): T[] {
@@ -26,12 +29,25 @@ function shuffle<T>(items: T[]): T[] {
 
 function selectQuizQuestions(): Question[] {
   return QUESTION_LEVELS.flatMap((level) => {
-    const levelQuestions = questions.filter((question) => question.level === level);
-    const questionCount = QUESTIONS_PER_LEVEL[level];
-    if (levelQuestions.length < questionCount) {
-      throw new Error(`${level} 문항이 ${questionCount}개보다 적습니다.`);
+    const quota = LEVEL_GRADE_QUOTAS[level];
+    const lowerPool = questions.filter(
+      (q) => q.level === level && q.gradeBand === '1~2학년군'
+    );
+    const upperPool = questions.filter(
+      (q) => q.level === level && q.gradeBand === '3~4학년군'
+    );
+
+    if (lowerPool.length < quota['1~2학년군']) {
+      throw new Error(`${level} 1~2학년군 문항이 ${quota['1~2학년군']}개보다 적습니다.`);
     }
-    return shuffle(levelQuestions).slice(0, questionCount);
+    if (upperPool.length < quota['3~4학년군']) {
+      throw new Error(`${level} 3~4학년군 문항이 ${quota['3~4학년군']}개보다 적습니다.`);
+    }
+
+    return [
+      ...shuffle(lowerPool).slice(0, quota['1~2학년군']),
+      ...shuffle(upperPool).slice(0, quota['3~4학년군']),
+    ];
   });
 }
 
