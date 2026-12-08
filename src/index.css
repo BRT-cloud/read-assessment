@@ -4,20 +4,28 @@
   --font-sans: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
   --font-serif: "Gowun Batang", "Batang", Georgia, serif;
 
-  --color-canvas: #f5f7fb;
+  --color-ocean-deep: #062840;
+  --color-ocean-mid: #0b4f75;
+  --color-ocean-bright: #0d82a6;
+  --color-ocean-foam: #e0f5fc;
+
   --color-surface: #ffffff;
-  --color-surface-subtle: #eef2f7;
-  --color-border: #dde4ee;
-  --color-border-strong: #c5d1e0;
+  --color-surface-subtle: #eff8fc;
+  --color-border: #cde4f0;
+  --color-border-strong: #9cc6dc;
 
-  --color-ink: #0f172a;
-  --color-ink-secondary: #334155;
-  --color-ink-muted: #526071;
+  --color-ink: #0b2236;
+  --color-ink-secondary: #2c4a63;
+  --color-ink-muted: #4b6982;
 
-  --color-accent: #1d4ed8;
-  --color-accent-hover: #1e40af;
-  --color-accent-soft: #eff6ff;
-  --color-accent-border: #bfdbfe;
+  --color-accent: #0277bd;
+  --color-accent-hover: #015c94;
+  --color-accent-soft: #e6f5fd;
+  --color-accent-border: #9ad3f5;
+
+  --color-gold: #d97706;
+  --color-gold-soft: #fef3c7;
+  --color-gold-border: #fcd34d;
 
   --color-success: #0f766e;
   --color-success-soft: #ecfdf5;
@@ -33,15 +41,12 @@
 }
 
 :root {
-  --text-heading: 1.5rem;
-  --text-body: 1.0625rem;
-  --text-sm: 0.875rem;
   --ease-out-quart: cubic-bezier(0.22, 1, 0.36, 1);
 
   color-scheme: light;
   font-family: var(--font-sans);
   color: var(--color-ink);
-  background-color: var(--color-canvas);
+  background-color: var(--color-ocean-deep);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -59,17 +64,10 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100%;
-  background-color: var(--color-canvas);
+  background-color: var(--color-ocean-deep);
   color: var(--color-ink);
   font-size: 16px;
   line-height: 1.6;
-}
-
-body {
-  background-image:
-    radial-gradient(circle at 12% 0%, rgba(29, 78, 216, 0.055), transparent 36%),
-    radial-gradient(circle at 88% 8%, rgba(15, 118, 110, 0.04), transparent 32%);
-  background-attachment: fixed;
 }
 
 button {
@@ -109,8 +107,122 @@ button:disabled {
   }
 }
 
+@keyframes ocean-wave-slow {
+  0% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-3.5%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes ocean-wave-reverse {
+  0% {
+    transform: translateX(-3.5%);
+  }
+  50% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-3.5%);
+  }
+}
+
+@keyframes bubble-rise {
+  0% {
+    transform: translateY(0) scale(0.9);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.42;
+  }
+  80% {
+    opacity: 0.25;
+  }
+  100% {
+    transform: translateY(-110vh) scale(1.15);
+    opacity: 0;
+  }
+}
+
+@keyframes shark-swim-right {
+  0% {
+    transform: translate3d(-260px, 0px, 0);
+  }
+  25% {
+    transform: translate3d(25vw, -16px, 0);
+  }
+  50% {
+    transform: translate3d(55vw, 10px, 0);
+  }
+  75% {
+    transform: translate3d(85vw, -12px, 0);
+  }
+  100% {
+    transform: translate3d(calc(100vw + 260px), 4px, 0);
+  }
+}
+
+@keyframes shark-swim-left {
+  0% {
+    transform: translate3d(calc(100vw + 260px), 0px, 0);
+  }
+  25% {
+    transform: translate3d(72vw, 14px, 0);
+  }
+  50% {
+    transform: translate3d(42vw, -12px, 0);
+  }
+  75% {
+    transform: translate3d(12vw, 10px, 0);
+  }
+  100% {
+    transform: translate3d(-260px, -4px, 0);
+  }
+}
+
+@keyframes shark-tail-swish {
+  0%, 100% {
+    transform: scaleX(1) rotate(0deg);
+  }
+  50% {
+    transform: scaleX(0.88) rotate(3deg);
+  }
+}
+
 .animate-shake {
   animation: subtle-shake 260ms var(--ease-out-quart);
+}
+
+.animate-wave-slow {
+  animation: ocean-wave-slow 16s ease-in-out infinite;
+}
+
+.animate-wave-reverse {
+  animation: ocean-wave-reverse 20s ease-in-out infinite;
+}
+
+.animate-bubble {
+  animation: bubble-rise linear infinite;
+}
+
+.animate-shark-right {
+  animation: shark-swim-right linear infinite;
+  will-change: transform;
+}
+
+.animate-shark-left {
+  animation: shark-swim-left linear infinite;
+  will-change: transform;
+}
+
+.animate-shark-tail {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: shark-tail-swish 1.4s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

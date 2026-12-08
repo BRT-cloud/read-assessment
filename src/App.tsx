@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { questions, Question, QuestionLevel } from './data/questions';
+import { OceanBackdrop } from './components/OceanBackdrop';
 import { Header, GameState } from './components/Header';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { QuizScreen, AnswerFeedback } from './components/QuizScreen';
@@ -38,16 +39,19 @@ function selectQuizQuestions(): Question[] {
     );
 
     if (lowerPool.length < quota['1~2학년군']) {
-      throw new Error(`${level} 1~2학년군 문항이 ${quota['1~2학년군']}개보다 적습니다.`);
+      throw new Error(`${level} 기초 문항이 ${quota['1~2학년군']}개보다 적습니다.`);
     }
     if (upperPool.length < quota['3~4학년군']) {
-      throw new Error(`${level} 3~4학년군 문항이 ${quota['3~4학년군']}개보다 적습니다.`);
+      throw new Error(`${level} 심화 문항이 ${quota['3~4학년군']}개보다 적습니다.`);
     }
 
     return [
       ...shuffle(lowerPool).slice(0, quota['1~2학년군']),
       ...shuffle(upperPool).slice(0, quota['3~4학년군']),
-    ];
+    ].map((question) => ({
+      ...question,
+      options: shuffle(question.options),
+    }));
   });
 }
 
@@ -56,6 +60,10 @@ export default function App() {
   const [currentQuizQuestions, setCurrentQuizQuestions] = useState<Question[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [score, setScore] = useState(0);
+  const [xp, setXp] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
+  const [lastEarnedXp, setLastEarnedXp] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [currentAttempts, setCurrentAttempts] = useState(0);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
@@ -82,6 +90,10 @@ export default function App() {
     setGameState('quiz');
     setCurrentQuestionIndex(0);
     setScore(0);
+    setXp(0);
+    setStreak(0);
+    setBestStreak(0);
+    setLastEarnedXp(0);
     setAnswers({});
     setResults({});
     setCurrentAttempts(0);
@@ -130,14 +142,26 @@ export default function App() {
       setAnswers((prev) => ({ ...prev, [currentQuestion.id]: answer }));
 
       if (isCorrect) {
+        const nextStreak = currentAttempts === 0 ? streak + 1 : 1;
+        const earnedXp =
+          currentAttempts === 0
+            ? 100 + Math.min(streak, 5) * 20
+            : 60;
+
         setResults((prev) => ({ ...prev, [currentQuestion.id]: true }));
         setScore((prev) => prev + 1);
+        setStreak(nextStreak);
+        setBestStreak((prev) => Math.max(prev, nextStreak));
+        setXp((prev) => prev + earnedXp);
+        setLastEarnedXp(earnedXp);
         setAnswerFeedback('correct');
+
         timeoutRef.current = window.setTimeout(() => {
           moveToNext(currentQuestionIndex + 1, currentQuizQuestions.length);
-        }, 650);
+        }, 700);
       } else if (currentAttempts === 0) {
         setCurrentAttempts(1);
+        setStreak(0);
         setWrongAnswer(answer);
         setAnswerFeedback('retry');
         timeoutRef.current = window.setTimeout(() => {
@@ -146,6 +170,7 @@ export default function App() {
           setAnswerFeedback(null);
         }, 1200);
       } else {
+        setStreak(0);
         setResults((prev) => ({ ...prev, [currentQuestion.id]: false }));
         setAnswerFeedback('incorrect');
         timeoutRef.current = window.setTimeout(() => {
@@ -153,22 +178,33 @@ export default function App() {
         }, 950);
       }
     },
-    [answerFeedback, currentAttempts, currentQuestionIndex, currentQuizQuestions, moveToNext]
+    [
+      answerFeedback,
+      currentAttempts,
+      currentQuestionIndex,
+      currentQuizQuestions,
+      moveToNext,
+      streak,
+    ]
   );
 
   const currentQuestion = currentQuizQuestions[currentQuestionIndex];
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-ink selection:bg-accent-soft selection:text-accent">
+    <div className="relative min-h-screen flex flex-col text-ink selection:bg-accent-soft selection:text-accent">
+      <OceanBackdrop />
+
       <Header
         gameState={gameState}
         currentLevel={currentQuestion?.level}
         currentIndex={currentQuestionIndex}
         totalQuestions={currentQuizQuestions.length}
+        xp={xp}
+        streak={streak}
         onGoHome={goHome}
       />
 
-      <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-8 py-8 sm:py-12">
+      <main className="relative z-10 flex-1 w-[92%] md:w-[75%] mx-auto py-8 sm:py-12">
         <AnimatePresence mode="wait">
           {gameState === 'welcome' && (
             <WelcomeScreen key="welcome" onStart={startQuiz} />
@@ -185,6 +221,8 @@ export default function App() {
               wrongAnswer={wrongAnswer}
               currentAttempts={currentAttempts}
               answerFeedback={answerFeedback}
+              streak={streak}
+              lastEarnedXp={lastEarnedXp}
             />
           )}
 
@@ -193,6 +231,8 @@ export default function App() {
               key="result"
               score={score}
               total={currentQuizQuestions.length}
+              xp={xp}
+              bestStreak={bestStreak}
               quizQuestions={currentQuizQuestions}
               answers={answers}
               results={results}

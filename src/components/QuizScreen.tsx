@@ -1,7 +1,17 @@
 import { useEffect } from 'react';
 import { motion } from 'motion/react';
-import { CheckCircle2, AlertCircle, XCircle, ChevronRight } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  ChevronRight,
+  Flame,
+  Heart,
+  Ship,
+  Sparkles,
+  XCircle,
+} from 'lucide-react';
 import { Question, QuestionLevel } from '../data/questions';
+import { getTierLabel, OCEAN_ZONES, OCEAN_ZONE_MAP } from '../data/oceanZones';
 
 export type AnswerFeedback = 'correct' | 'retry' | 'incorrect' | null;
 
@@ -17,6 +27,8 @@ interface QuizScreenProps {
   wrongAnswer: string | null;
   currentAttempts: number;
   answerFeedback: AnswerFeedback;
+  streak: number;
+  lastEarnedXp: number;
 }
 
 export function QuizScreen({
@@ -28,9 +40,13 @@ export function QuizScreen({
   wrongAnswer,
   currentAttempts,
   answerFeedback,
+  streak,
+  lastEarnedXp,
 }: QuizScreenProps) {
   const activeLevelIndex = LEVEL_ORDER.indexOf(question.level);
+  const activeZone = OCEAN_ZONE_MAP[question.level];
   const isLocked = answerFeedback !== null;
+  const remainingLives = currentAttempts === 0 ? 2 : answerFeedback === 'incorrect' ? 0 : 1;
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -57,39 +73,39 @@ export function QuizScreen({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
       transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-      className="bg-surface border border-border rounded-2xl shadow-[0_12px_36px_-12px_rgba(15,23,42,0.08)] overflow-hidden"
+      className="bg-surface/96 backdrop-blur-md border border-white/60 rounded-3xl shadow-[0_24px_60px_-18px_rgba(2,24,41,0.45)] overflow-hidden"
     >
-      {/* Top 5-stage progress rail */}
-      <div className="px-6 sm:px-10 pt-5 pb-4 border-b border-border bg-surface-subtle/35">
+      {/* Top 5-zone ocean voyage map */}
+      <div className="px-6 sm:px-10 py-4 border-b border-border bg-surface-subtle/80">
         <div className="flex items-center justify-between gap-2 overflow-x-auto">
-          {LEVEL_ORDER.map((level, index) => {
+          {OCEAN_ZONES.map((zone, index) => {
             const isCompleted = index < activeLevelIndex;
             const isCurrent = index === activeLevelIndex;
             return (
               <div
-                key={level}
+                key={zone.level}
                 className="flex items-center gap-2 shrink-0"
                 aria-current={isCurrent ? 'step' : undefined}
               >
-                <span
-                  className={`w-2 h-2 rounded-full transition-colors duration-200 ${
-                    isCurrent
-                      ? 'bg-accent'
-                      : isCompleted
-                        ? 'bg-success'
-                        : 'bg-border-strong'
-                  }`}
-                />
+                {isCurrent ? (
+                  <Ship className="w-4 h-4 text-accent shrink-0" />
+                ) : (
+                  <span
+                    className={`w-2.5 h-2.5 rounded-full transition-colors duration-200 ${
+                      isCompleted ? 'bg-success' : 'bg-border-strong'
+                    }`}
+                  />
+                )}
                 <span
                   className={`text-[0.875rem] transition-colors duration-200 ${
                     isCurrent
-                      ? 'font-bold text-ink'
+                      ? 'font-extrabold text-ink'
                       : isCompleted
-                        ? 'font-medium text-ink-secondary'
+                        ? 'font-semibold text-success'
                         : 'font-normal text-ink-muted'
                   }`}
                 >
-                  {level}
+                  {zone.zoneName}
                 </span>
               </div>
             );
@@ -97,22 +113,44 @@ export function QuizScreen({
         </div>
       </div>
 
-      {/* Main question workspace */}
+      {/* Mission Workspace */}
       <div className="px-6 py-7 sm:px-10 sm:py-9">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
           <p className="text-[0.875rem] font-semibold text-ink-muted tabular-nums">
-            문항 {questionNumber} / {totalQuestions}, {question.level} 영역, {question.gradeBand} [{question.standardCode}]
+            미션 {questionNumber} / {totalQuestions}, {activeZone.zoneName} ({question.level}), {getTierLabel(question.gradeBand)}
           </p>
-          {currentAttempts === 1 && answerFeedback === null && (
-            <p className="text-[0.875rem] font-semibold text-warning">
-              남은 기회 1회
-            </p>
-          )}
+
+          <div className="flex items-center gap-4">
+            {streak >= 2 && (
+              <span className="inline-flex items-center gap-1 text-[0.875rem] font-bold text-orange-600 tabular-nums">
+                <Flame className="w-4 h-4" />
+                {streak}연속 콤보
+              </span>
+            )}
+            <div
+              className="flex items-center gap-1.5"
+              aria-label={`남은 기회 ${remainingLives}회`}
+            >
+              {[0, 1].map((heartIndex) => {
+                const isAlive = heartIndex < remainingLives;
+                return (
+                  <Heart
+                    key={heartIndex}
+                    className={`w-4 h-4 transition-colors duration-200 ${
+                      isAlive
+                        ? 'text-danger fill-danger'
+                        : 'text-border-strong fill-transparent'
+                    }`}
+                  />
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         {/* Reading passage */}
         {question.passage && (
-          <div className="mb-8 pl-5 pr-5 py-6 bg-surface-subtle/60 border-l-[3px] border-accent rounded-r-xl">
+          <div className="mb-8 pl-5 pr-5 py-6 bg-surface-subtle/85 border-l-4 border-accent rounded-r-2xl">
             <p className="font-reading text-[1.25rem] leading-[1.9] text-ink max-w-[60ch]">
               {question.passage}
             </p>
@@ -133,7 +171,7 @@ export function QuizScreen({
           }
         >
           {hasVisualPrompt && (
-            <div className="w-full max-w-[240px] mx-auto md:mx-0 aspect-square bg-surface-subtle/75 border border-border rounded-2xl flex items-center justify-center p-4">
+            <div className="w-full max-w-[240px] mx-auto md:mx-0 aspect-square bg-surface-subtle border border-border rounded-2xl flex items-center justify-center p-4">
               <span
                 role="img"
                 aria-label={question.imageAlt}
@@ -157,7 +195,7 @@ export function QuizScreen({
               const isDimmed = isLocked && !isSelectedCorrect && !isWrongSelected;
 
               let buttonStateClasses =
-                'bg-surface border-border text-ink hover:border-accent hover:bg-accent-soft/55 active:scale-[0.99]';
+                'bg-surface border-border text-ink hover:border-accent hover:bg-accent-soft/75 active:scale-[0.99]';
               let keycapClasses =
                 'bg-surface-subtle text-ink-secondary border-border group-hover:bg-accent group-hover:text-white group-hover:border-accent';
 
@@ -209,35 +247,41 @@ export function QuizScreen({
           </div>
         </div>
 
-        {/* Stable feedback region (prevents layout shift) */}
+        {/* Stable feedback region */}
         <div
-          className="mt-6 min-h-[52px] flex items-center justify-between gap-3"
+          className="mt-6 min-h-[54px] flex items-center justify-between gap-3"
           aria-live="polite"
         >
           {answerFeedback === 'correct' && (
-            <div className="w-full flex items-center gap-2.5 px-4 py-3 rounded-xl bg-success-soft border border-success-border text-success text-[0.875rem] font-semibold">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>정답입니다. 다음 문항으로 이동합니다.</span>
+            <div className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-success-soft border border-success-border text-success text-[0.875rem] font-bold">
+              <span className="inline-flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>정답입니다! 다음 항로로 이동합니다.</span>
+              </span>
+              <span className="inline-flex items-center gap-1 text-gold tabular-nums shrink-0">
+                <Sparkles className="w-4 h-4" />
+                +{lastEarnedXp} XP
+              </span>
             </div>
           )}
 
           {answerFeedback === 'retry' && (
             <div className="w-full flex items-center gap-2.5 px-4 py-3 rounded-xl bg-warning-soft border border-warning-border text-warning text-[0.875rem] font-semibold">
               <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>다시 한 번 살펴보세요. 기회가 1회 남았습니다.</span>
+              <span>파도가 살짝 흔들렸어요. 글과 선택지를 한 번 더 살펴보세요.</span>
             </div>
           )}
 
           {answerFeedback === 'incorrect' && (
             <div className="w-full flex items-center gap-2.5 px-4 py-3 rounded-xl bg-danger-soft border border-danger-border text-danger text-[0.875rem] font-semibold">
               <XCircle className="w-4 h-4 shrink-0" />
-              <span>이번 문항은 오답으로 기록되었습니다. 다음 문항으로 이동합니다.</span>
+              <span>아쉽지만 항해 일지에 기록하고 다음 미션으로 이동합니다.</span>
             </div>
           )}
 
           {answerFeedback === null && (
             <p className="text-[0.875rem] text-ink-muted hidden sm:block">
-              키보드 숫자 1부터 4 키로도 선택할 수 있습니다.
+              키보드 숫자 1부터 4 키로도 빠르게 답을 고를 수 있습니다.
             </p>
           )}
         </div>
